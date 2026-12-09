@@ -1,0 +1,666 @@
+<!DOCTYPE html>
+<html lang="am">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ጤና እና ፋርማሲ 24/7 | የአስቸኳይ ጊዜ መረጃ ማዕከል</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Ethiopic:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Noto Sans Ethiopic', 'Plus Jakarta Sans', sans-serif;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900">
+  <!-- Dynamic Alert / Notification Bar -->
+  <div id="alert-bar" class="bg-red-600 text-white text-xs md:text-sm py-2.5 px-4 text-center font-semibold transition-all">
+    🚨 አስቸኳይ ማሳወቂያ፡ ለድንገተኛ አምቡላንስ 907 / 939 ይደውሉ — የ24 ሰዓት ኢመርጀንሲ ሆስፒታሎች፣ የየካ ፋርማሲዎች እና የኢንሱሊን/አስም መድኃኒት መረጃ ከታች ቀርቧል።
+  </div>
+
+  <!-- Live Update Toast -->
+  <div id="live-toast" class="fixed bottom-5 right-5 z-50 hidden max-w-sm bg-slate-900 text-white border border-emerald-400 rounded-xl p-4 shadow-xl text-xs md:text-sm">
+  </div>
+
+  <!-- QR Code Modal -->
+  <div id="qr-modal" class="fixed inset-0 z-50 hidden bg-slate-950/75 flex items-center justify-center p-4">
+    <div class="bg-white text-slate-900 rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200">
+      <div class="flex items-center justify-between mb-3">
+        <h4 class="font-bold text-lg text-slate-900">📱 የዌብሳይቱ QR Code</h4>
+        <button onclick="closeQrModal()" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">✕ ዝጋ</button>
+      </div>
+      <p class="text-xs text-slate-600 mb-4">
+        በሌላ ስልክ ካሜራ በመቃኘት ወይም በአካባቢ ተቋማት ለማጋራት የድረ-ገጹን QR Code እዚህ ይጠቀሙ።
+      </p>
+
+      <div class="flex flex-col items-center justify-center bg-slate-50 border border-slate-200 rounded-xl p-4 mb-4">
+        <img id="qr-image" src="" alt="የጤና እና ፋርማሲ 24/7 QR Code" class="w-48 h-48 object-contain rounded-lg bg-white p-2 border border-slate-200" />
+        <p id="qr-warning" class="text-[11px] text-amber-700 font-semibold mt-2 text-center hidden">
+          ማሳሰቢያ፡ አሁን ሊንኩ የስልክ ፋይል (file://) ነው። ለሌሎች እንዲከፈት የNetlify https:// ሊንክዎን ከታች ያስገቡ።
+        </p>
+      </div>
+
+      <div class="mb-3">
+        <label class="block text-xs font-semibold mb-1">የQR Code ሊንክ (URL)</label>
+        <input id="qr-url-input" type="url" placeholder="https://your-site.netlify.app" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs bg-white" />
+      </div>
+
+      <div class="grid grid-cols-2 gap-2">
+        <button onclick="updateCustomQr()" class="py-2 rounded-lg bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold">
+          🔄 QR Code አዘምን
+        </button>
+        <button onclick="copyCurrentQrLink()" class="py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold">
+          📋 ሊንኩን ኮፒ አድርግ
+        </button>
+      </div>
+      <p id="qr-status-msg" class="text-xs text-emerald-700 font-semibold mt-2 text-center hidden"></p>
+    </div>
+  </div>
+
+  <!-- Header -->
+  <header class="bg-slate-950 text-white sticky top-0 z-40 shadow">
+    <div class="max-w-6xl mx-auto px-4 py-4 flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <h1 class="text-xl md:text-2xl font-bold text-emerald-400">ጤና እና ፋርማሲ 24/7</h1>
+        <p class="text-xs text-slate-300">የ24 ሰዓት ሆስፒታሎች፣ የየካ እና የአካባቢ ፋርማሲዎች እና የአምቡላንስ መረጃ ማዕከል</p>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <a href="#hospitals" class="px-3 py-1.5 rounded bg-slate-800 hover:bg-slate-700 text-xs font-semibold">ሆስፒታሎች</a>
+        <a href="#pharmacies" class="px-3 py-1.5 rounded bg-slate-800 hover:bg-slate-700 text-xs font-semibold">መድኃኒት ፍለጋ</a>
+        <a href="#ambulance" class="px-3 py-1.5 rounded bg-red-600 hover:bg-red-700 text-xs font-bold">🚑 አምቡላንስ</a>
+        <a href="#update-status" class="px-3 py-1.5 rounded bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-bold">🔄 ሁኔታ አዘምን</a>
+        <button onclick="openQrModal()" class="px-3 py-1.5 rounded bg-sky-500 hover:bg-sky-400 text-slate-950 text-xs font-bold">📱 QR Code</button>
+        <button onclick="enableNotifications()" class="px-3 py-1.5 rounded bg-emerald-500 text-slate-950 text-xs font-bold">🔔 ኖቲፊኬሽን</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Hero & Quick Search -->
+  <section class="bg-gradient-to-br from-slate-900 via-teal-950 to-slate-900 text-white py-12 px-4">
+    <div class="max-w-4xl mx-auto text-center">
+      <h2 class="text-2xl md:text-4xl font-bold mb-3">አስቸኳይ የጤና፣ የመድኃኒት እና የአምቡላንስ መረጃ በአንድ ቦታ</h2>
+      <p class="text-slate-300 text-sm md:text-base mb-6">
+        ኢንሱሊን፣ የአስም መድኃኒት፣ የ24 ሰዓት ክፍት ሆስፒታሎች፣ የየካ ፋርማሲዎች እና በአቅራቢያ ያሉ አምቡላንሶችን በፍጥነት ይፈልጉ።
+      </p>
+      <div class="flex flex-col sm:flex-row gap-2 max-w-2xl mx-auto">
+        <input id="global-search" oninput="handleSearch()" type="text" placeholder="መድኃኒት (ኢንሱሊን፣ አስም) ወይም አካባቢ (የካ፣ ኮተቤ፣ ቦሌ፣ ፒያሳ) ይጻፉ..." class="flex-1 px-4 py-3 rounded-lg text-slate-900 bg-white focus:outline-none" />
+        <a href="#request" class="px-5 py-3 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm flex items-center justify-center">
+          መረጃ ይጠይቁ
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- Ambulance Availability & ETA -->
+  <section id="ambulance" class="max-w-6xl mx-auto py-10 px-4">
+    <div class="flex items-center justify-between mb-5">
+      <div>
+        <h3 class="text-xl md:text-2xl font-bold text-slate-900">🚑 የድንገተኛ አምቡላንስ ሁኔታ እና የመድረሻ ሰዓት</h3>
+        <p class="text-xs md:text-sm text-slate-600">በየካ፣ በኮተቤ፣ በቦሌ እና በሌሎች አካባቢዎች ያለውን የአምቡላንስ ዝግጁነት እና ግምታዊ የመድረሻ ጊዜ ይመልከቱ</p>
+      </div>
+    </div>
+    <div id="ambulance-grid" class="grid md:grid-cols-2 lg:grid-cols-4 gap-4"></div>
+  </section>
+
+  <!-- 24/7 Emergency Hospitals & Health Centers -->
+  <section id="hospitals" class="max-w-6xl mx-auto py-8 px-4">
+    <div class="mb-5">
+      <h3 class="text-xl md:text-2xl font-bold text-slate-900">🏥 24 ሰዓት ክፍት የሆኑ ኢመርጀንሲ ሆስፒታሎች እና የጤና ጣቢያዎች</h3>
+      <p class="text-xs md:text-sm text-slate-600">ለድንገተኛ ህክምና ክፍት የሆኑ ሆስፒታሎች እና የጤና ጣቢያዎች ከስልክ፣ ከካርታ (Map) እና ከቀጥታ ጥሪ ጋር</p>
+    </div>
+    <div id="hospital-grid" class="grid md:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+  </section>
+
+  <!-- Essential Medicines & Pharmacies -->
+  <section id="pharmacies" class="bg-white border-y border-slate-200 py-10 px-4 mt-6">
+    <div class="max-w-6xl mx-auto">
+      <div class="flex flex-wrap items-center justify-between gap-3 mb-6">
+        <div>
+          <h3 class="text-xl md:text-2xl font-bold text-slate-900">💊 አስፈላጊ መድኃኒቶች እና የ24 ሰዓት ፋርማሲዎች (የካ፣ ኮተቤ፣ ቦሌ፣ ወዘተ)</h3>
+          <p class="text-xs md:text-sm text-slate-600">መድኃኒቱ የሚገኝበትን ፋርማሲ በካርታ ይመልከቱ ወይም በWhatsApp/Telegram ያረጋግጡ</p>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button onclick="filterMedicine('all')" class="px-3 py-1.5 rounded bg-slate-900 text-white text-xs font-semibold">ሁሉም</button>
+          <button onclick="filterMedicine('ኢንሱሊን')" class="px-3 py-1.5 rounded bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-semibold">ኢንሱሊን (Insulin)</button>
+          <button onclick="filterMedicine('አስም')" class="px-3 py-1.5 rounded bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-semibold">የአስም መድኃኒት</button>
+          <button onclick="filterMedicine('ደም ግፊት')" class="px-3 py-1.5 rounded bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-semibold">የደም ግፊት</button>
+        </div>
+      </div>
+      <div id="pharmacy-grid" class="grid md:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+    </div>
+  </section>
+
+  <!-- Update Status Panel -->
+  <section id="update-status" class="max-w-6xl mx-auto py-12 px-4">
+    <div class="flex flex-wrap items-center justify-between gap-3 mb-6">
+      <div>
+        <h3 class="text-xl md:text-2xl font-bold text-slate-900">🔄 የፋርማሲ እና የአምቡላንስ ሁኔታ ማዘመኛ</h3>
+        <p class="text-xs md:text-sm text-slate-600">
+          ክምችት እና የአምቡላንስ ሁኔታ ሲዘመን ማስጠንቀቂያ (Alert) እና ኖቲፊኬሽን በቀጥታ ይታያል
+        </p>
+      </div>
+      <button onclick="resetAllData()" class="px-3 py-2 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-bold">
+        ↺ ወደ መጀመሪያው መልስ
+      </button>
+    </div>
+
+    <div class="grid lg:grid-cols-2 gap-6">
+      <!-- Update Pharmacy & Medicine Stock -->
+      <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm">
+        <h4 class="font-bold text-lg mb-4 text-teal-900">💊 የፋርማሲ መድኃኒት ሁኔታ አዘምን</h4>
+        <div class="space-y-4">
+          <div>
+            <label class="block text-xs font-semibold mb-1">ፋርማሲ ይምረጡ</label>
+            <select id="upd-pharmacy-select" onchange="loadPharmacyForm()" class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-slate-50 text-sm">
+            </select>
+          </div>
+
+          <div class="space-y-2 bg-slate-50 p-4 rounded-xl border border-slate-200">
+            <p class="text-xs font-bold text-slate-700 mb-2">የመድኃኒቶች መኖር / ማለቅ ሁኔታ፡</p>
+            <label class="flex items-center justify-between text-sm py-1">
+              <span>ኢንሱሊን (Insulin)</span>
+              <input id="med-insulin" type="checkbox" class="w-4 h-4 accent-emerald-600" />
+            </label>
+            <label class="flex items-center justify-between text-sm py-1">
+              <span>የአስም መድኃኒት (Salbutamol / Inhaler)</span>
+              <input id="med-asthma" type="checkbox" class="w-4 h-4 accent-emerald-600" />
+            </label>
+            <label class="flex items-center justify-between text-sm py-1">
+              <span>የደም ግፊት መድኃኒት</span>
+              <input id="med-bp" type="checkbox" class="w-4 h-4 accent-emerald-600" />
+            </label>
+          </div>
+
+          <button onclick="savePharmacyStatus()" class="w-full py-2.5 rounded-lg bg-teal-700 hover:bg-teal-800 text-white font-bold text-sm">
+            የፋርማሲ ሁኔታ አስቀምጥ እና ማስጠንቀቂያ አሳይ
+          </button>
+          <p id="pharmacy-upd-msg" class="text-xs text-emerald-700 font-semibold hidden"></p>
+        </div>
+      </div>
+
+      <!-- Update Ambulance Availability & ETA -->
+      <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm">
+        <h4 class="font-bold text-lg mb-4 text-red-700">🚑 የአምቡላንስ ሁኔታ እና የመድረሻ ሰዓት አዘምን</h4>
+        <div class="space-y-4">
+          <div>
+            <label class="block text-xs font-semibold mb-1">አካባቢ ይምረጡ</label>
+            <select id="upd-ambulance-select" onchange="loadAmbulanceForm()" class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-slate-50 text-sm">
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold mb-1">የአሁኑ ሁኔታ</label>
+            <select id="upd-amb-available" class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-slate-50 text-sm">
+              <option value="true">ዝግጁ (Available)</option>
+              <option value="false">በጉዞ ላይ / ስራ ላይ (Busy)</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold mb-1">ግምታዊ የመድረሻ ሰዓት (ETA)</label>
+            <input id="upd-amb-eta" type="text" placeholder="ለምሳሌ፡ 8 - 12 ደቂቃ" class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-slate-50 text-sm" />
+          </div>
+
+          <button onclick="saveAmbulanceStatus()" class="w-full py-2.5 rounded-lg bg-red-600 hover:bg-red-700 text-white font-bold text-sm">
+            የአምቡላንስ ሁኔታ አስቀምጥ እና ማስጠንቀቂያ አሳይ
+          </button>
+          <p id="ambulance-upd-msg" class="text-xs text-emerald-700 font-semibold hidden"></p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Information Request & Direct Mobile Telegram/WhatsApp Connect -->
+  <section id="request" class="max-w-4xl mx-auto pb-12 px-4">
+    <div class="bg-white rounded-2xl p-6 md:p-8 border border-slate-200 shadow-sm">
+      <h3 class="text-xl md:text-2xl font-bold mb-2">📩 አስቸኳይ የመድኃኒት ወይም የሆስፒታል መረጃ መጠይቅ</h3>
+      <p class="text-sm text-slate-600 mb-6">
+        የሚፈልጉትን መድኃኒት ወይም የህክምና እርዳታ ከታች ሞልተው በስልክ በቀጥታ በ WhatsApp ወይም በ Telegram ይላኩ።
+      </p>
+      <div class="grid md:grid-cols-2 gap-4 mb-4">
+        <div>
+          <label class="block text-xs font-semibold mb-1">ስምዎ</label>
+          <input id="req-name" type="text" placeholder="ሙሉ ስም" class="w-full px-3 py-2 rounded border border-slate-300" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold mb-1">ያሉበት አካባቢ</label>
+          <input id="req-area" type="text" placeholder="ለምሳሌ፡ የካ፣ ኮተቤ፣ ቦሌ፣ ሜክሲኮ..." class="w-full px-3 py-2 rounded border border-slate-300" />
+        </div>
+      </div>
+      <div class="mb-4">
+        <label class="block text-xs font-semibold mb-1">የሚፈልጉት መድኃኒት ወይም የአገልግሎት ዓይነት</label>
+        <textarea id="req-detail" rows="3" placeholder="ለምሳሌ፡ ኢንሱሊን (Mixtard) ወይም የህጻናት ኢመርጀንሲ ክፍል..." class="w-full px-3 py-2 rounded border border-slate-300"></textarea>
+      </div>
+      <div class="flex flex-wrap gap-3">
+        <button onclick="sendRequest('whatsapp')" class="px-5 py-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm">
+          በ WhatsApp ላክ
+        </button>
+        <button onclick="sendRequest('telegram')" class="px-5 py-2.5 rounded-lg bg-sky-600 hover:bg-sky-700 text-white font-bold text-sm">
+          በ Telegram ላክ
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer class="bg-slate-950 text-slate-400 py-8 px-4 text-center text-xs">
+    <p class="text-white font-bold text-sm mb-1">ጤና እና ፋርማሲ 24/7 — የማህበረሰብ የጤና መረጃ አገልግሎት</p>
+    <p>ማሳሰቢያ፡ ይህ መድረክ የመረጃ ማፈላለጊያ ነው፤ ለከባድ የህይወት አደጋ ሁልጊዜ ቀጥታ ወደ 907 / 939 ወይም በአቅራቢያዎ ወዳለ ሆስፒታል ይሂዱ።</p>
+  </footer>
+
+  <script>
+    const ADMIN_WHATSAPP = '251936417247';
+    const ADMIN_TELEGRAM = 'bisrat2050';
+    const STORAGE_KEY = 'health_hub_247_state_v5';
+
+    const defaultAmbulances = [
+      { id: 'amb-1', area: 'የካ እና ኮተቤ (Yeka & Kotebe)', eta: '10 - 15 ደቂቃ', phone: '907', available: true },
+      { id: 'amb-2', area: 'ቦሌ እና ሲኤምሲ (Bole & CMC)', eta: '10 - 15 ደቂቃ', phone: '907', available: true },
+      { id: 'amb-3', area: 'መገናኛ እና ታፎ (Megenagna & Tafo)', eta: '12 - 18 ደቂቃ', phone: '939', available: true },
+      { id: 'amb-4', area: 'ፒያሳ እና አራት ኪሎ (Arada)', eta: '20 - 25 ደቂቃ', phone: '907', available: false }
+    ];
+
+    const hospitals = [
+      { name: 'የካ ጤና ጣቢያ (Yeka Health Center)', area: 'የካ ክፍለ ከተማ / ኮተቤ መንገድ', status: '24 ሰዓት / የጤና ጣቢያ መረጃ', phone: '0116461588', map: 'https://maps.google.com/?q=Yeka+Health+Center+Addis+Ababa' },
+      { name: 'ቦሌ ጤና ጣቢያ (Bole Health Center)', area: 'ቦሌ ክፍለ ከተማ', status: '24 ሰዓት / የጤና ጣቢያ መረጃ', phone: '0116613411', map: 'https://maps.google.com/?q=Bole+Health+Center+Addis+Ababa' },
+      { name: 'ጥቁር አንበሳ ስፔሻላይዝድ ሆስፒታል', area: 'ጥቁር አንበሳ / ፒያሳ', status: '24 ሰዓት ክፍት (Emergency)', phone: '0115511211', map: 'https://maps.google.com/?q=Tikur+Anbessa+Hospital+Addis+Ababa' },
+      { name: 'የካቲት 12 ሆስፒታል ሜዲካል ኮሌጅ', area: 'ስድስት ኪሎ', status: '24 ሰዓት ክፍት (Emergency)', phone: '0111553065', map: 'https://maps.google.com/?q=Yekatit+12+Hospital+Addis+Ababa' },
+      { name: 'ቅዱስ ጳውሎስ ሆስፒታል', area: 'ጉለሌ', status: '24 ሰዓት ክፍት (Emergency)', phone: '0112750125', map: 'https://maps.google.com/?q=St+Paul+Hospital+Addis+Ababa' },
+      { name: 'ኮሪያ ሆስፒታል (MCM)', area: 'ገርጂ / ቦሌ', status: '24 ሰዓት ክፍት (Emergency)', phone: '0116295420', map: 'https://maps.google.com/?q=MCM+Hospital+Addis+Ababa' }
+    ];
+
+    const defaultPharmacies = [
+      {
+        id: 'ph-1',
+        name: 'የካ 24 ሰዓት ፋርማሲ (Yeka 24/7)',
+        area: 'የካ ክፍለ ከተማ / የካ መስቀል',
+        meds: ['ኢንሱሊን (Insulin)', 'የአስም መድኃኒት (Salbutamol)', 'የደም ግፊት'],
+        phone: '0116462110',
+        map: 'https://maps.google.com/?q=Yeka+Addis+Ababa+Pharmacy'
+      },
+      {
+        id: 'ph-2',
+        name: 'ኮተቤ እና የካ ጤና ጣቢያ አካባቢ ፋርማሲ',
+        area: 'የካ / ኮተቤ ቴዎድሮስ አደባባይ',
+        meds: ['የአስም መድኃኒት (Salbutamol)', 'ኢንሱሊን (Insulin)'],
+        phone: '0116607961',
+        map: 'https://maps.google.com/?q=Kotebe+Yeka+Addis+Ababa'
+      },
+      {
+        id: 'ph-3',
+        name: 'የካ ሜትር እና ታፎ 24 ሰዓት ፋርማሲ',
+        area: 'የካ / ሜትር / ታፎ ሮባ',
+        meds: ['ኢንሱሊን (Insulin)', 'የአስም መድኃኒት (Salbutamol)', 'የደም ግፊት'],
+        phone: '0116458820',
+        map: 'https://maps.google.com/?q=Tafo+Yeka+Addis+Ababa'
+      },
+      {
+        id: 'ph-4',
+        name: 'ቀይ መስቀል ፋርማሲ ቁ.1',
+        area: 'ስታዲየም / ሜክሲኮ',
+        meds: ['ኢንሱሊን (Insulin)', 'የአስም መድኃኒት (Salbutamol)', 'የደም ግፊት'],
+        phone: '0115514044',
+        map: 'https://maps.google.com/?q=Red+Cross+Pharmacy+Addis+Ababa'
+      },
+      {
+        id: 'ph-5',
+        name: 'ኬነማ ህዝብ ፋርማሲ (ቦሌ)',
+        area: 'ቦሌ መድኃኔዓለም',
+        meds: ['ኢንሱሊን (Insulin)', 'የደም ግፊት'],
+        phone: '0116612233',
+        map: 'https://maps.google.com/?q=Kenema+Pharmacy+Bole+Addis+Ababa'
+      }
+    ];
+
+    function loadState() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          return {
+            ambulances: parsed.ambulances || JSON.parse(JSON.stringify(defaultAmbulances)),
+            pharmacies: parsed.pharmacies || JSON.parse(JSON.stringify(defaultPharmacies)),
+            customUrl: parsed.customUrl || ''
+          };
+        }
+      } catch (e) {}
+      return {
+        ambulances: JSON.parse(JSON.stringify(defaultAmbulances)),
+        pharmacies: JSON.parse(JSON.stringify(defaultPharmacies)),
+        customUrl: ''
+      };
+    }
+
+    let state = loadState();
+    let selectedMed = 'all';
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function getTargetQrUrl() {
+      if (state.customUrl && state.customUrl.trim()) {
+        return state.customUrl.trim();
+      }
+      return window.location.href;
+    }
+
+    function renderQrForUrl(url) {
+      const img = document.getElementById('qr-image');
+      const input = document.getElementById('qr-url-input');
+      const warn = document.getElementById('qr-warning');
+
+      input.value = url;
+      const isLocalFile = url.startsWith('file://') || url.startsWith('content://');
+      warn.classList.toggle('hidden', !isLocalFile);
+
+      const encoded = encodeURIComponent(url);
+      img.src = `https://api.qrserver.com/v1/create-qr-code/?size=240x240&data=${encoded}`;
+    }
+
+    function openQrModal() {
+      document.getElementById('qr-status-msg').classList.add('hidden');
+      renderQrForUrl(getTargetQrUrl());
+      document.getElementById('qr-modal').classList.remove('hidden');
+    }
+
+    function closeQrModal() {
+      document.getElementById('qr-modal').classList.add('hidden');
+    }
+
+    function updateCustomQr() {
+      const val = document.getElementById('qr-url-input').value.trim();
+      const statusMsg = document.getElementById('qr-status-msg');
+      if (!val || (!val.startsWith('https://') && !val.startsWith('http://'))) {
+        statusMsg.textContent = 'እባክዎ በ https:// ወይም http:// የሚጀምር ትክክለኛ ሊንክ ያስገቡ።';
+        statusMsg.classList.remove('hidden');
+        return;
+      }
+      state.customUrl = val;
+      saveState();
+      renderQrForUrl(val);
+      statusMsg.textContent = '✓ QR Code በአዲሱ ሊንክ ተዘምኗል።';
+      statusMsg.classList.remove('hidden');
+    }
+
+    function copyCurrentQrLink() {
+      const val = document.getElementById('qr-url-input').value.trim() || getTargetQrUrl();
+      const statusMsg = document.getElementById('qr-status-msg');
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(val).then(() => {
+          statusMsg.textContent = '✓ ሊንኩ ኮፒ ተደርጓል።';
+          statusMsg.classList.remove('hidden');
+        }).catch(() => {
+          statusMsg.textContent = `ሊንክ፡ ${val}`;
+          statusMsg.classList.remove('hidden');
+        });
+      } else {
+        statusMsg.textContent = `ሊንክ፡ ${val}`;
+        statusMsg.classList.remove('hidden');
+      }
+    }
+
+    function showAlert(message) {
+      const bar = document.getElementById('alert-bar');
+      bar.textContent = `🚨 ማስጠንቀቂያ / አዲስ ዝማኔ፡ ${message}`;
+
+      const toast = document.getElementById('live-toast');
+      toast.textContent = `🔔 ${message}`;
+      toast.classList.remove('hidden');
+      setTimeout(() => toast.classList.add('hidden'), 5000);
+
+      if ('Notification' in window && Notification.permission === 'granted') {
+        new Notification('ጤና እና ፋርማሲ 24/7', { body: message });
+      }
+    }
+
+    function resetAllData() {
+      localStorage.removeItem(STORAGE_KEY);
+      state = {
+        ambulances: JSON.parse(JSON.stringify(defaultAmbulances)),
+        pharmacies: JSON.parse(JSON.stringify(defaultPharmacies)),
+        customUrl: ''
+      };
+      populateSelectors();
+      renderAll();
+      showAlert('መረጃዎች ወደ መጀመሪያው ሁኔታ ተመልሰዋል።');
+    }
+
+    function renderAmbulances(query = '') {
+      const grid = document.getElementById('ambulance-grid');
+      const filtered = state.ambulances.filter(a =>
+        !query || a.area.toLowerCase().includes(query.toLowerCase())
+      );
+
+      if (filtered.length === 0) {
+        grid.innerHTML = `<p class="text-sm text-slate-500 col-span-full">ለዚህ ፍለጋ በአቅራቢያ የተመዘገበ አምቡላንስ አልተገኘም።</p>`;
+        return;
+      }
+
+      grid.innerHTML = filtered.map(a => {
+        const statusLabel = a.available ? 'ዝግጁ (Available)' : 'በጉዞ ላይ (Busy)';
+        return `
+          <div class="bg-white rounded-xl p-5 border ${a.available ? 'border-emerald-200' : 'border-amber-200'} shadow-sm">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-bold px-2.5 py-1 rounded ${a.available ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">
+                ${statusLabel}
+              </span>
+              <span class="text-xs font-bold text-slate-700">⏱ መድረሻ፡ ${a.eta}</span>
+            </div>
+            <h4 class="font-bold text-base mb-3">${a.area}</h4>
+            <a href="tel:${a.phone}" class="block text-center py-2 rounded-lg bg-red-600 hover:bg-red-700 text-white font-bold text-sm">
+              📞 ቀጥታ ይደውሉ (${a.phone})
+            </a>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderHospitals(query = '') {
+      const grid = document.getElementById('hospital-grid');
+      const filtered = hospitals.filter(h =>
+        !query || h.name.toLowerCase().includes(query.toLowerCase()) || h.area.toLowerCase().includes(query.toLowerCase())
+      );
+
+      if (filtered.length === 0) {
+        grid.innerHTML = `<p class="text-sm text-slate-500 col-span-full">ለዚህ ፍለጋ ሆስፒታል ወይም የጤና ጣቢያ አልተገኘም።</p>`;
+        return;
+      }
+
+      grid.innerHTML = filtered.map(h => `
+        <div class="bg-white rounded-xl p-5 border border-slate-200 shadow-sm flex flex-col justify-between">
+          <div>
+            <span class="inline-block text-xs font-bold px-2.5 py-1 rounded bg-emerald-100 text-emerald-800 mb-2">
+              ● ${h.status}
+            </span>
+            <h4 class="font-bold text-lg mb-1">${h.name}</h4>
+            <p class="text-xs text-slate-600 mb-1">📍 አካባቢ፡ ${h.area}</p>
+            <p class="text-xs text-slate-700 font-semibold mb-4">☎️ ስልክ፡ ${h.phone}</p>
+          </div>
+          <div class="flex gap-2 pt-3 border-t border-slate-100">
+            <a href="tel:${h.phone}" class="flex-1 text-center py-2 rounded bg-slate-900 text-white text-xs font-bold">📞 ይደውሉ</a>
+            <a href="${h.map}" target="_blank" class="flex-1 text-center py-2 rounded bg-emerald-100 text-emerald-900 text-xs font-bold">🗺 በካርታ ይዩ</a>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function filterMedicine(med) {
+      selectedMed = med;
+      renderPharmacies(document.getElementById('global-search').value.trim());
+    }
+
+    function renderPharmacies(query = '') {
+      const grid = document.getElementById('pharmacy-grid');
+      const filtered = state.pharmacies.filter(p => {
+        const matchesMed = selectedMed === 'all' || p.meds.some(m => m.includes(selectedMed));
+        const matchesQuery = !query ||
+          p.name.toLowerCase().includes(query.toLowerCase()) ||
+          p.area.toLowerCase().includes(query.toLowerCase()) ||
+          p.meds.some(m => m.toLowerCase().includes(query.toLowerCase()));
+        return matchesMed && matchesQuery;
+      });
+
+      if (filtered.length === 0) {
+        grid.innerHTML = `<p class="text-sm text-slate-500 col-span-full">ለዚህ ፍለጋ/ማጣሪያ በአሁኑ ጊዜ መድኃኒት ያለው ፋርማሲ አልተገኘም። ከታች በመረጃ መጠይቅ ይጠይቁ።</p>`;
+        return;
+      }
+
+      grid.innerHTML = filtered.map(p => {
+        const msgText = encodeURIComponent(`ሰላም፣ በ ${p.name} (${p.area}) የሚገኝ መድኃኒት ማረጋገጥ እፈልጋለሁ`);
+        const waUrl = `https://wa.me/${ADMIN_WHATSAPP}?text=${msgText}`;
+        const tgUrl = `https://t.me/${ADMIN_TELEGRAM}?text=${msgText}`;
+        return `
+          <div class="bg-slate-50 rounded-xl p-5 border border-slate-200 flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-xs font-bold px-2 py-0.5 rounded bg-teal-100 text-teal-800">24 ሰዓት ክፍት</span>
+                <span class="text-xs text-slate-500">📍 ${p.area}</span>
+              </div>
+              <h4 class="font-bold text-lg mb-1">${p.name}</h4>
+              <p class="text-xs text-slate-600 font-semibold mb-2">☎️ ስልክ፡ ${p.phone}</p>
+              <div class="flex flex-wrap gap-1.5 mb-4">
+                ${p.meds.map(m => `<span class="text-xs bg-white border border-slate-300 px-2 py-0.5 rounded">${m}</span>`).join('')}
+              </div>
+            </div>
+            <div class="grid grid-cols-3 gap-1.5 pt-3 border-t border-slate-200">
+              <a href="${p.map}" target="_blank" class="text-center py-2 rounded bg-slate-900 text-white text-xs font-semibold">🗺 ካርታ</a>
+              <a href="${waUrl}" class="text-center py-2 rounded bg-emerald-600 text-white text-xs font-semibold">WhatsApp</a>
+              <a href="${tgUrl}" class="text-center py-2 rounded bg-sky-600 text-white text-xs font-semibold">Telegram</a>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function populateSelectors() {
+      const phSel = document.getElementById('upd-pharmacy-select');
+      const currentPhId = phSel.value || state.pharmacies[0].id;
+      phSel.innerHTML = state.pharmacies.map(p => `<option value="${p.id}">${p.name} (${p.area})</option>`).join('');
+      phSel.value = currentPhId;
+
+      const ambSel = document.getElementById('upd-ambulance-select');
+      const currentAmbId = ambSel.value || state.ambulances[0].id;
+      ambSel.innerHTML = state.ambulances.map(a => `<option value="${a.id}">${a.area}</option>`).join('');
+      ambSel.value = currentAmbId;
+
+      loadPharmacyForm();
+      loadAmbulanceForm();
+    }
+
+    function loadPharmacyForm() {
+      const id = document.getElementById('upd-pharmacy-select').value;
+      const ph = state.pharmacies.find(p => p.id === id);
+      if (!ph) return;
+      document.getElementById('med-insulin').checked = ph.meds.some(m => m.includes('ኢንሱሊን'));
+      document.getElementById('med-asthma').checked = ph.meds.some(m => m.includes('አስም'));
+      document.getElementById('med-bp').checked = ph.meds.some(m => m.includes('ደም ግፊት'));
+    }
+
+    function savePharmacyStatus() {
+      const id = document.getElementById('upd-pharmacy-select').value;
+      const ph = state.pharmacies.find(p => p.id === id);
+      if (!ph) return;
+
+      const updatedMeds = [];
+      if (document.getElementById('med-insulin').checked) updatedMeds.push('ኢንሱሊን (Insulin)');
+      if (document.getElementById('med-asthma').checked) updatedMeds.push('የአስም መድኃኒት (Salbutamol)');
+      if (document.getElementById('med-bp').checked) updatedMeds.push('የደም ግፊት');
+
+      ph.meds = updatedMeds;
+      saveState();
+      renderPharmacies(document.getElementById('global-search').value.trim());
+
+      const medSummary = updatedMeds.length ? updatedMeds.join(', ') : 'ምንም መድኃኒት አልተመዘገበም (Stock Update)';
+      const alertMsg = `${ph.name} (${ph.area}) የመድኃኒት ሁኔታ አዘምኗል፡ ${medSummary}`;
+      showAlert(alertMsg);
+
+      const msg = document.getElementById('pharmacy-upd-msg');
+      msg.textContent = `✓ የ ${ph.name} የመድኃኒት ሁኔታ ተዘምኗል።`;
+      msg.classList.remove('hidden');
+    }
+
+    function loadAmbulanceForm() {
+      const id = document.getElementById('upd-ambulance-select').value;
+      const amb = state.ambulances.find(a => a.id === id);
+      if (!amb) return;
+      document.getElementById('upd-amb-available').value = String(amb.available);
+      document.getElementById('upd-amb-eta').value = amb.eta;
+    }
+
+    function saveAmbulanceStatus() {
+      const id = document.getElementById('upd-ambulance-select').value;
+      const amb = state.ambulances.find(a => a.id === id);
+      if (!amb) return;
+
+      amb.available = document.getElementById('upd-amb-available').value === 'true';
+      const etaVal = document.getElementById('upd-amb-eta').value.trim();
+      if (etaVal) amb.eta = etaVal;
+
+      saveState();
+      renderAmbulances(document.getElementById('global-search').value.trim());
+
+      const statusText = amb.available ? 'ዝግጁ (Available)' : 'በጉዞ ላይ (Busy)';
+      const alertMsg = `${amb.area} አምቡላንስ ሁኔታ፡ ${statusText} — መድረሻ፡ ${amb.eta}`;
+      showAlert(alertMsg);
+
+      const msg = document.getElementById('ambulance-upd-msg');
+      msg.textContent = `✓ የ ${amb.area} የአምቡላንስ ሁኔታ ተዘምኗል።`;
+      msg.classList.remove('hidden');
+    }
+
+    function handleSearch() {
+      const q = document.getElementById('global-search').value.trim();
+      renderAmbulances(q);
+      renderHospitals(q);
+      renderPharmacies(q);
+    }
+
+    function enableNotifications() {
+      if ('Notification' in window) {
+        Notification.requestPermission().then(perm => {
+          if (perm === 'granted') {
+            new Notification('ጤና እና ፋርማሲ 24/7', {
+              body: 'የአስቸኳይ ጤና እና የመድኃኒት ማሳወቂያዎች በርተዋል።'
+            });
+          } else {
+            alert('የብራውዘር ኖቲፊኬሽን ተፈቅዷል/ተዘግቷል።');
+          }
+        });
+      } else {
+        alert('ይህ ብራውዘር ኖቲፊኬሽን አይደግፍም።');
+      }
+    }
+
+    function sendRequest(platform) {
+      const name = document.getElementById('req-name').value.trim();
+      const area = document.getElementById('req-area').value.trim();
+      const detail = document.getElementById('req-detail').value.trim();
+
+      if (!name || !area || !detail) {
+        alert('እባክዎ ስምዎን፣ አካባቢዎን እና የሚፈልጉትን መረጃ ያስገቡ።');
+        return;
+      }
+
+      const plainText = `🚨 አስቸኳይ የጤና/መድኃኒት ጥያቄ\nስም: ${name}\nአካባቢ: ${area}\nፍላጎት: ${detail}`;
+      const encoded = encodeURIComponent(plainText);
+
+      if (platform === 'whatsapp') {
+        window.location.href = `https://wa.me/${ADMIN_WHATSAPP}?text=${encoded}`;
+        return;
+      }
+
+      window.location.href = `https://t.me/${ADMIN_TELEGRAM}?text=${encoded}`;
+    }
+
+    function renderAll() {
+      renderAmbulances();
+      renderHospitals();
+      renderPharmacies();
+    }
+
+    populateSelectors();
+    renderAll();
+  </script>
+</body>
+</html>
